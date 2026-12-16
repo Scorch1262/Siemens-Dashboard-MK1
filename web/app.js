@@ -242,11 +242,33 @@ async function mqttFormular(){
 async function mqttStand(){
   const d = await api('api/mqtt');
   meldung($('m-meldung'), 'Status: ' + d.zustand, d.zustand === 'verbunden' ? 'ok' : ['aus','verbinden'].includes(d.zustand) ? '' : 'err');
-  $('m-themen').innerHTML = Object.entries(d.themen).map(([t, w]) =>
-    `<tr><td>${esc(d.konfig.praefix + '/' + t)}</td><td class="w">${esc(w)}</td></tr>`).join('');
-  $('m-verbrauch').textContent = Object.keys(d.themen).some(t => t.includes('/stromverbrauch/'))
+  // Zeilen nur neu aufbauen, wenn sich die Liste ändert, sonst gehen Klicks verloren.
+  const liste = $('m-themen'), schluessel = d.konfig.praefix + '|' + d.themen.map(x => x.name).join();
+  if (liste.dataset.schluessel !== schluessel){
+    liste.dataset.schluessel = schluessel;
+    liste.innerHTML = d.themen.map(x => `<tr><td><label class="wahl"><input type="checkbox" data-thema="${esc(x.name)}">
+      <span>${esc(d.konfig.praefix + '/' + x.name)}</span></label></td><td class="w"></td></tr>`).join('');
+  }
+  d.themen.forEach((x, i) => {
+    const zeile = liste.rows[i];
+    zeile.querySelector('input').checked = x.an;
+    zeile.cells[1].textContent = x.wert;
+    zeile.classList.toggle('ab', !x.an);
+  });
+  $('m-verbrauch').textContent = d.themen.some(x => x.name.includes('/stromverbrauch/'))
     ? '' : 'Derzeit meldet kein Gerät einen Stromverbrauch, deshalb gibt es dafür kein Thema.';
 }
+async function waehlen(themen, senden){
+  try {
+    await post('api/mqtt/auswahl', JSON.stringify({themen, senden}));
+    meldung($('m-wahlmeldung'), 'Gespeichert.', 'ok');
+  } catch (e) { meldung($('m-wahlmeldung'), e.message, 'err'); }
+  await mqttStand();
+}
+$('m-themen').onchange = ev => waehlen([ev.target.dataset.thema], ev.target.checked);
+const alleThemen = () => [...document.querySelectorAll('#m-themen input')].map(x => x.dataset.thema);
+$('m-alle').onclick = () => waehlen(alleThemen(), true);
+$('m-keine').onclick = () => waehlen(alleThemen(), false);
 $('m-speichern').onclick = async () => {
   try {
     await post('api/mqtt', JSON.stringify({aktiv: $('m-aktiv').checked, host: $('m-host').value,

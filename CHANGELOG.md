@@ -1,5 +1,8 @@
 # Änderungen
 
+## 1.4.0
+- MQTT: jeder Wert lässt sich einzeln an- und abwählen; abgewählte Werte werden beim Broker gelöscht
+
 ## 1.3.0
 - Behoben: nicht wählbare Zonen (z. B. 340, rechte Seite gesamt) werden nicht mehr als „an“ angezeigt
 - Kochfeld in der Anordnung des ED877HWC1E, mit Restwärme und zusammengeschalteter Seite

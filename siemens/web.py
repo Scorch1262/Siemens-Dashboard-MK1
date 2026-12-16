@@ -104,7 +104,7 @@ def app_bauen(web_ordner, speicher, verwaltung, protokoll, demo=False, mqtt=None
 
     async def mqtt_lesen(_):
         return web.json_response({"konfig": mqtt.oeffentlich(), "zustand": mqtt.zustand,
-                                  "themen": mqtt.aktuell()})
+                                  "themen": mqtt.auswahl()})
 
     async def mqtt_speichern(request):
         gesperrt()
@@ -114,6 +114,16 @@ def app_bauen(web_ordner, speicher, verwaltung, protokoll, demo=False, mqtt=None
         except (ValueError, AssertionError):
             raise ProfilFehler("Ungültige Anfrage.") from None
         await mqtt.konfigurieren(d)
+        return web.json_response({"ok": True})
+
+    async def mqtt_auswahl(request):
+        gesperrt()
+        try:
+            d = await request.json()
+            namen, senden = d["themen"], d["senden"]
+        except (ValueError, KeyError, TypeError):
+            raise ProfilFehler("Ungültige Anfrage.") from None
+        await mqtt.auswaehlen(namen, senden)
         return web.json_response({"ok": True})
 
     async def mqtt_start(_):
@@ -206,6 +216,7 @@ def app_bauen(web_ordner, speicher, verwaltung, protokoll, demo=False, mqtt=None
         web.get("/api/verlauf", verlauf),
         web.get("/api/mqtt", mqtt_lesen),
         web.post("/api/mqtt", mqtt_speichern),
+        web.post("/api/mqtt/auswahl", mqtt_auswahl),
         web.get("/api/geraete", liste),
         web.post("/api/import", importieren),
         web.post("/api/konto/start", konto_start),

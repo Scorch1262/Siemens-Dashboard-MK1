@@ -97,6 +97,13 @@ class ThemenTest(unittest.TestCase):
 
 
 class VersandTest(unittest.IsolatedAsyncioTestCase):
+    async def warten(self, bedingung):
+        for _ in range(100):
+            if bedingung():
+                return
+            await asyncio.sleep(0.05)
+        self.fail("Zeitüberschreitung")
+
     async def test_senden_speichern_passwort(self):
         broker = Broker()
         port = await broker.start()
@@ -122,6 +129,25 @@ class VersandTest(unittest.IsolatedAsyncioTestCase):
         # An einen anderen Broker geht das gespeicherte Passwort nicht.
         await mqtt.konfigurieren({**daten, "passwort": "", "host": "localhost"})
         self.assertEqual(mqtt.konfig["passwort"], "")
+        # Einzelne Werte abwählen: gelöscht beim Broker, bleibt nach Speichern abgewählt.
+        await mqtt.konfigurieren(daten)
+        stufe = "kochfeld/zone/vorne_links/stufe"
+        await self.warten(lambda: broker.werte.get("haus/" + stufe) == "7")
+        await mqtt.auswaehlen([stufe], False)
+        await self.warten(lambda: broker.werte.get("haus/" + stufe) == "")
+        await mqtt.konfigurieren(daten)
+        await self.warten(lambda: mqtt.zustand == "verbunden")
+        mqtt.senden()
+        await asyncio.sleep(0.3)
+        self.assertEqual(broker.werte["haus/" + stufe], "")
+        self.assertEqual({x["name"]: x["an"] for x in mqtt.auswahl()}[stufe], False)
+        self.assertIn(stufe, Mqtt(Path(tmp.name), mqtt.verwaltung).konfig["aus"])
+        await mqtt.auswaehlen([stufe], True)
+        await self.warten(lambda: broker.werte.get("haus/" + stufe) == "7")
+        await mqtt.auswaehlen(["status"], False)
+        await self.warten(lambda: broker.werte.get("haus/status") == "")
+        with self.assertRaises(ProfilFehler):
+            await mqtt.auswaehlen(["a/#"], False)
         for falsch in ({"praefix": "a/#"}, {"port": 0}, {"host": "a b"}):
             with self.assertRaises(ProfilFehler):
                 await mqtt.konfigurieren({**daten, **falsch})

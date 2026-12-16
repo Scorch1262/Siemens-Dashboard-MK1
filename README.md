@@ -1,4 +1,4 @@
-# Siemens-Dashboard-MK1 (v1.3.0)
+# Siemens-Dashboard-MK1 (v1.4.0)
 
 Zeigt Siemens-Geschirrspüler und Siemens-Induktionskochfeld auf einer Webseite im eigenen Netz.
 Die Werte werden **direkt von den Geräten** gelesen (verschlüsselter WebSocket), ohne Cloud.
@@ -47,6 +47,8 @@ Adresse des eigenen Brokers `127.0.0.1`. Die Werte werden bei Änderung gesendet
 | `siemens/<gerät>/verbindung` | `verbunden` / `getrennt` |
 | `siemens/<gerät>/stromverbrauch/<name>` | nur wenn das Gerät einen Messwert meldet |
 
+Jeder Wert lässt sich unter *Werte auswählen* einzeln an- und abwählen. Neue Werte sind zunächst angehakt.
+
 Das Passwort liegt unverschlüsselt in `daten/mqtt.json`; die Verbindung zum Broker ist ohne TLS.
 
 Ausprobieren ohne Geräte: `Siemens-Dashboard-MK1.exe --demo`
@@ -79,7 +81,7 @@ Welche Werte erscheinen, hängt vom Modell ab.
 ## exe bauen
 
 - **GitHub:** Inhalt dieses Ordners ins Repo pushen (auch den versteckten Ordner `.github`).
-  Jeder Push auf `main` erzeugt unter *Actions* das Paket als Artefakt; ein Tag `v1.3.0` legt ein Release an.
+  Jeder Push auf `main` erzeugt unter *Actions* das Paket als Artefakt; ein Tag `v1.4.0` legt ein Release an.
 - **Ohne Internet:** siehe [`offline_build_kit/ANLEITUNG.md`](offline_build_kit/ANLEITUNG.md).
 
 ## Sicherheit

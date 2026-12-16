@@ -1,4 +1,4 @@
-# Übergabe (Stand v1.3.0)
+# Übergabe (Stand v1.4.0)
 
 - `app.py` Start, Demo, Selbsttest · `siemens/profile.py` ZIP-Import und `daten/geraete.json`
 - `siemens/geraete.py` eine Verbindung je Gerät (eigene Wiederholschleife, nur lesend)
