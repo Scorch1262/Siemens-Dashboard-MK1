@@ -39,6 +39,7 @@ class Cloud:
     def __init__(self):
         self.profile = {p.haid: p for p in (sim.spueler_profil(), sim.kochfeld_profil())}
         self.challenge = None
+        self.ziel = konto.RUECKGABE
         teil = base64.urlsafe_b64encode(json.dumps({"sub": "konto1"}).encode()).decode().rstrip("=")
         self.token = f"x.{teil}.y"
 
@@ -58,7 +59,7 @@ class Cloud:
 
     async def oauth(self, request):
         d = await request.post()
-        if d["code"] != "CODE123" or konto.challenge(d["code_verifier"]) != self.challenge:
+        if d["code"] != "CODE123" or d["redirect_uri"] != self.ziel or konto.challenge(d["code_verifier"]) != self.challenge:
             raise web.HTTPBadRequest
         return web.json_response({"access_token": self.token})
 
@@ -148,6 +149,15 @@ class KontoTest(unittest.IsolatedAsyncioTestCase):
                                       {"url": f"hcauth://auth/prod?code=falsch&state={state}"})
         self.assertEqual(status, 400)
         self.assertFalse(self.speicher.geraete)
+
+    async def test_https_adresse(self):
+        # Beide Möglichkeiten: Server erwartet die erhaltene oder die angefragte Adresse.
+        for erwartet in (konto.RUECKGABE_WEB[0], konto.RUECKGABE):
+            self.cloud.ziel = erwartet
+            state = await self.start()
+            adresse = f"{konto.RUECKGABE_WEB[0]}?code=CODE123&state={state}&grant_type=authorization_code\u201c"
+            status, d = await self.senden("/api/konto/abschluss", {"url": adresse})
+            self.assertEqual(status, 200, d)
 
     def test_region(self):
         with self.assertRaises(ProfilFehler):

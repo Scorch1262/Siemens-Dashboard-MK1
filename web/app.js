@@ -160,7 +160,7 @@ $('anmelden').onclick = async () => {
     $('anmeldelink').href = d.url;
     $('warten').hidden = false;
     $('automatik').hidden = !d.automatisch;
-    $('vonhand').open = !d.automatisch;
+    $('vonhand').open = true;
     $('adresse').value = '';
     meldung($('kontomsg'), 'Warte auf die Anmeldung …');
     if (fenster) fenster.location = d.url;

@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.2.2
+- Behoben: Rücksprung-Adresse https://app.home-connect.com/auth/prod wird angenommen (nicht nur hcauth://)
+- Einfachere Anleitung: Adresse aus der Adresszeile der Fehlerseite kopieren, keine Entwicklerwerkzeuge
+- Aussagekräftigere Fehlermeldung bei abgelehnter Anmeldung
+
 ## 1.2.1
 - Anleitung zur Anmeldung an den Betrieb auf einem anderen Gerät angepasst (z. B. Brume 2): Adresse über den Reiter „Netzwerk“ holen
 

@@ -1,4 +1,4 @@
-# Siemens-Dashboard-MK1 (v1.2.1)
+# Siemens-Dashboard-MK1 (v1.2.2)
 
 Zeigt Siemens-Geschirrspüler und Siemens-Induktionskochfeld auf einer Webseite im eigenen Netz.
 Die Werte werden **direkt von den Geräten** gelesen (verschlüsselter WebSocket), ohne Cloud.
@@ -25,9 +25,9 @@ Das Dashboard **liest nur**; es schaltet, startet oder verstellt nichts.
 - Das Zugriffstoken wird einmal zum Abruf benutzt und nicht gespeichert.
 - Für die Rückgabe trägt sich das Programm während der Anmeldung beim Windows-Benutzer für `hcauth:` ein
   (`HKEY_CURRENT_USER`, ohne Adminrechte) und danach wieder aus.
-- Läuft das Dashboard auf einem anderen Gerät (z. B. Brume 2) oder passiert nach der Anmeldung nichts:
-  vorher mit **F12** den Reiter *Netzwerk* öffnen (*Protokoll beibehalten*), den `location`-Wert mit
-  `hcauth://…` kopieren und im Dashboard unter *Adresse von Hand einfügen* eintragen.
+- Am Ende der Anmeldung meldet der Browser meist, dass er `app.home-connect.com` nicht findet. Das ist richtig:
+  die ganze Adresse aus der Adresszeile kopieren und im Dashboard unter
+  *Adresse nach der Anmeldung einfügen* eintragen.
 - Dieser Weg ist **nicht offiziell**: Er benutzt die Kennung der Home-Connect-App. Siemens/BSH kann ihn
   jederzeit ändern. Bereits geholte Schlüssel funktionieren lokal weiter, solange das Gerät sie nicht wechselt.
 
@@ -61,7 +61,7 @@ Welche Werte erscheinen, hängt vom Modell ab.
 ## exe bauen
 
 - **GitHub:** Inhalt dieses Ordners ins Repo pushen (auch den versteckten Ordner `.github`).
-  Jeder Push auf `main` erzeugt unter *Actions* das Paket als Artefakt; ein Tag `v1.2.1` legt ein Release an.
+  Jeder Push auf `main` erzeugt unter *Actions* das Paket als Artefakt; ein Tag `v1.2.2` legt ein Release an.
 - **Ohne Internet:** siehe [`offline_build_kit/ANLEITUNG.md`](offline_build_kit/ANLEITUNG.md).
 
 ## Sicherheit

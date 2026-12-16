@@ -41,23 +41,22 @@
       <h2>Geräteschlüssel aus dem Home-Connect-Konto holen</h2>
       <p class="steps">Einmalig nötig, mit Internet. Du meldest dich auf der <b>offiziellen Home-Connect-Seite</b> an;
         dein Passwort sieht das Dashboard nicht. Beide Geräte müssen vorher in der Home-Connect-App eingerichtet sein.
-        Dafür einen Computer mit Chrome oder Edge benutzen (am iPad geht es nicht). Das Dashboard selbst darf auf einem anderen Gerät laufen.</p>
+        Am besten an einem Computer ausführen. Das Dashboard selbst darf auf einem anderen Gerät laufen.</p>
       <div class="acts">
         <select id="region"><option value="EU" selected>Europa</option><option value="NA">Nordamerika</option><option value="CN">China</option></select>
         <button class="btn pri" id="anmelden">Bei Home Connect anmelden</button>
         <span class="msg" id="kontomsg"></span>
       </div>
       <div id="warten" hidden>
-        <p class="steps" id="automatik" hidden>Nach der Anmeldung fragt der Browser, ob <b>Siemens-Dashboard</b> geöffnet werden darf: bitte <b>Öffnen</b> wählen.</p>
+        <p class="steps" id="automatik" hidden>Fragt der Browser nach der Anmeldung, ob <b>Siemens-Dashboard</b> geöffnet werden darf, <b>Öffnen</b> wählen. Sonst die Adresse unten einfügen.</p>
         <p class="hinweis"><a id="anmeldelink" target="_blank" rel="noopener noreferrer">Anmeldeseite erneut öffnen</a></p>
-        <details id="vonhand"><summary>Adresse von Hand einfügen (nötig, wenn das Dashboard auf einem anderen Gerät läuft)</summary>
+        <details id="vonhand"><summary>Adresse nach der Anmeldung einfügen</summary>
           <ol class="steps">
-            <li>Im Tab mit der Anmeldeseite <b>vor dem Anmelden F12</b> drücken, den Reiter <b>Netzwerk</b> öffnen und <b>Protokoll beibehalten</b> ankreuzen.</li>
-            <li>Anmelden. Dass der Browser danach eine Seite nicht öffnen kann, ist normal.</li>
-            <li>In der Liste die letzten Einträge anklicken, bis unter <b>Antwortheader</b> bei <b>location</b> ein Wert steht, der mit <b>hcauth://auth/prod?code=</b> beginnt. Oft steht er auch im Reiter <b>Konsole</b>.</li>
-            <li>Den ganzen Wert kopieren, hier einfügen und auf <b>Übernehmen</b> klicken (innerhalb von 15 Minuten).</li>
+            <li>Anmelden. Am Ende meldet der Browser, dass er den Server <b>app.home-connect.com</b> nicht findet. <b>Das ist richtig so.</b></li>
+            <li>In die Adresszeile dieser Fehlerseite klicken, alles markieren und kopieren.</li>
+            <li>Hier einfügen und auf <b>Übernehmen</b> klicken (innerhalb von 15 Minuten).</li>
           </ol>
-          <div class="acts"><input id="adresse" class="breit" placeholder="hcauth://auth/prod?code=…" autocomplete="off">
+          <div class="acts"><input id="adresse" class="breit" placeholder="https://app.home-connect.com/auth/prod?code=…" autocomplete="off">
             <button class="btn" id="uebernehmen">Übernehmen</button></div>
         </details>
       </div>

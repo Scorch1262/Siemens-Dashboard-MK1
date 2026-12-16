@@ -2,8 +2,9 @@
 
 Ablauf (OAuth 2.0 mit PKCE): Der Benutzer meldet sich im Browser auf der offiziellen
 Home-Connect-Seite an. Das Passwort sieht dieses Programm nie. Zurück kommt eine
-Adresse "hcauth://auth/prod?code=...", deren Code einmalig gegen ein Zugriffstoken
-getauscht wird. Das Token wird nur für den Abruf benutzt und nicht gespeichert.
+Adresse mit einem Code, der einmalig gegen ein Zugriffstoken getauscht wird. Die Adresse
+beginnt mit "hcauth://auth/prod" oder "https://app.home-connect.com/auth/prod" (diesen
+Server gibt es nicht, der Browser zeigt eine Fehlerseite). Das Token wird nur für den Abruf benutzt und nicht gespeichert.
 
 Die Endpunkte sind nicht offiziell dokumentiert; Vorbild sind (beide MIT-Lizenz)
 bruestel/homeconnect-profile-downloader und vemboy200/home-disconnect. Nur die
@@ -25,6 +26,8 @@ from .profile import MAX_DATEI, ProfilFehler
 
 CLIENT_ID = "9B75AC9EC512F36C84256AC47D813E2C1DD0D6520DF774B020E1E6E2EB29B1F3"
 RUECKGABE = "hcauth://auth/prod"
+# Beobachtet statt hcauth: die Weiterleitung auf eine https-Adresse ohne Server.
+RUECKGABE_WEB = ("https://app.home-connect.com/auth/prod", "https://app.home-connect.cn/auth/prod")
 RECHTE = ("Control DeleteAppliance IdentifyAppliance Images Monitor "
           "ReadAccount ReadOrigApi Settings WriteAppliance WriteOrigApi")
 REGIONEN = {
@@ -53,6 +56,7 @@ class Anmeldung:
         self.verifier = _zufall(32)
         self.state = _zufall(16)
         self.beginn = time.monotonic()
+        self.ziel = RUECKGABE
 
     @property
     def url(self):
@@ -66,10 +70,14 @@ class Anmeldung:
     def code_aus(self, text):
         """Liest den Code aus der zurückgegebenen Adresse (auch aus einer Konsolenzeile)."""
         text = str(text or "")
-        anfang = text.find("hcauth://")
-        if anfang < 0:
-            raise ProfilFehler("Die Adresse muss mit hcauth:// beginnen.")
-        adresse = text[anfang:].split()[0].strip("'\".,")
+        for ziel in (RUECKGABE, *RUECKGABE_WEB):
+            anfang = text.find(ziel + "?")
+            if anfang >= 0:
+                break
+        else:
+            raise ProfilFehler("Das ist nicht die Rücksprung-Adresse. Sie beginnt mit "
+                               "https://app.home-connect.com/auth/prod? oder hcauth://auth/prod?")
+        adresse = text[anfang:].split()[0].strip("'\".,\u201c\u201d\u201e")
         werte = parse_qs(urlparse(adresse).query)
         if "code" not in werte:
             raise ProfilFehler("In der Adresse fehlt der Anmeldecode.")
@@ -77,6 +85,7 @@ class Anmeldung:
             raise ProfilFehler("Die Adresse gehört zu einer anderen Anmeldung. Bitte neu beginnen.")
         if time.monotonic() - self.beginn > GUELTIG:
             raise ProfilFehler("Die Anmeldung ist abgelaufen. Bitte neu beginnen.")
+        self.ziel = ziel
         return werte["code"][0]
 
     async def abrufen(self, code):
@@ -85,7 +94,7 @@ class Anmeldung:
         try:
             async with aiohttp.ClientSession(
                     trust_env=True, timeout=aiohttp.ClientTimeout(total=60)) as s:
-                token = await _token(s, api, code, self.verifier)
+                token = await _token(s, api, code, self.verifier, self.ziel)
                 return await _geraete(s, dienst, token)
         except (aiohttp.ClientError, TimeoutError):
             raise ProfilFehler("Home Connect ist nicht erreichbar. Besteht eine Internetverbindung?") from None
@@ -102,11 +111,24 @@ async def _json(antwort, was):
         raise ProfilFehler(f"{was}: unverständliche Antwort.") from None
 
 
-async def _token(s, api, code, verifier):
-    daten = {"grant_type": "authorization_code", "client_id": CLIENT_ID,
-             "code_verifier": verifier, "code": code, "redirect_uri": RUECKGABE}
-    async with s.post(api + "/security/oauth/token", data=daten) as r:
-        antwort = await _json(r, "Anmeldung")
+async def _token(s, api, code, verifier, ziel):
+    # redirect_uri muss zur Anmeldung passen. Weicht die Rückgabe-Adresse ab, ist offen,
+    # welche der Server erwartet: erst die erhaltene, dann die angefragte.
+    for uri in dict.fromkeys((ziel, RUECKGABE)):
+        daten = {"grant_type": "authorization_code", "client_id": CLIENT_ID,
+                 "code_verifier": verifier, "code": code, "redirect_uri": uri}
+        async with s.post(api + "/security/oauth/token", data=daten) as r:
+            status = r.status
+            try:
+                antwort = await r.json(content_type=None)
+            except ValueError:
+                antwort = None
+        if status == 200:
+            break
+    if status != 200:
+        grund = antwort.get("error_description") or antwort.get("error") if isinstance(antwort, dict) else None
+        zusatz = f": {str(grund)[:120]}" if grund else ""
+        raise ProfilFehler(f"Anmeldung fehlgeschlagen (Antwort {status}{zusatz}). Bitte neu beginnen.")
     token = antwort.get("access_token") if isinstance(antwort, dict) else None
     if not token:
         raise ProfilFehler("Anmeldung ohne Zugriffstoken. Bitte neu beginnen.")
