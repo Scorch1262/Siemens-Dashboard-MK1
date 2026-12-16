@@ -1,5 +1,8 @@
 # Änderungen
 
+## 1.2.1
+- Anleitung zur Anmeldung an den Betrieb auf einem anderen Gerät angepasst (z. B. Brume 2): Adresse über den Reiter „Netzwerk“ holen
+
 ## 1.2.0
 - Geräteschlüssel direkt im Dashboard holen: Anmeldung auf der offiziellen Home-Connect-Seite, kein Zusatzprogramm
 - Windows: automatische Rückgabe nach der Anmeldung; sonst Adresse von Hand einfügen
