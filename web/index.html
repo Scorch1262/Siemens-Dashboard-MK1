@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0e11">
+<title>Siemens-Dashboard-MK1</title>
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="logo"><i></i></div>
+    <div><h1>Siemens-Dashboard</h1><div class="sub" id="version">MK1</div></div>
+  </div>
+  <nav>
+    <button data-tab="uebersicht" class="on">Übersicht</button>
+    <button data-tab="verlauf">Verlauf</button>
+    <button data-tab="werte">Alle Werte</button>
+    <button data-tab="einstellungen">Einstellungen</button>
+  </nav>
+  <div class="uhr" id="uhr"></div>
+</header>
+<main>
+  <div class="banner" id="banner"></div>
+  <section id="uebersicht"><div id="karten" class="karten"></div></section>
+  <section id="verlauf" hidden><div class="panel"><h2>Ereignisse</h2><div id="ereignisse"></div></div></section>
+  <section id="werte" hidden>
+    <input class="suche" id="suche" placeholder="Suchen …">
+    <div id="rohwerte"></div>
+  </section>
+  <section id="einstellungen" hidden>
+    <div class="panel">
+      <h2>Geräteprofil importieren</h2>
+      <ol class="steps">
+        <li>Beide Geräte müssen in der <b>Home-Connect-App</b> eingerichtet sein.</li>
+        <li>Einmalig den <b>Home Connect Profile Downloader</b> (github.com/bruestel/homeconnect-profile-downloader) starten, bei Region <b>„Europe“</b> und bei Target <b>„Home Assistant - Home Connect Local“</b> wählen, dann mit dem Home-Connect-Konto anmelden.</li>
+        <li>Die erzeugte ZIP-Datei (je Gerät eine) hier auswählen.</li>
+        <li>Danach unten die <b>IP-Adresse</b> des Geräts eintragen (steht im Router; dort am besten fest vergeben).</li>
+      </ol>
+      <input type="file" id="datei" accept=".zip" multiple hidden>
+      <div class="acts"><button class="btn pri" id="import">ZIP-Datei wählen</button><span class="msg" id="importmsg"></span></div>
+      <p class="hinweis">Die ZIP enthält die Schlüssel deiner Geräte. Nicht weitergeben und nicht ins Repo legen.</p>
+    </div>
+    <div id="geraeteliste"></div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
