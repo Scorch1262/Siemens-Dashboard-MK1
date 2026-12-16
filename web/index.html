@@ -38,17 +38,33 @@
   </section>
   <section id="einstellungen" hidden>
     <div class="panel">
-      <h2>Geräteprofil importieren</h2>
-      <ol class="steps">
-        <li>Beide Geräte müssen in der <b>Home-Connect-App</b> eingerichtet sein.</li>
-        <li>Einmalig den <b>Home Connect Profile Downloader</b> (github.com/bruestel/homeconnect-profile-downloader) starten, bei Region <b>„Europe“</b> und bei Target <b>„Home Assistant - Home Connect Local“</b> wählen, dann mit dem Home-Connect-Konto anmelden.</li>
-        <li>Die erzeugte ZIP-Datei (je Gerät eine) hier auswählen.</li>
-        <li>Danach unten die <b>IP-Adresse</b> des Geräts eintragen (steht im Router; dort am besten fest vergeben).</li>
-      </ol>
-      <input type="file" id="datei" accept=".zip" multiple hidden>
-      <div class="acts"><button class="btn pri" id="import">ZIP-Datei wählen</button><span class="msg" id="importmsg"></span></div>
-      <p class="hinweis">Die ZIP enthält die Schlüssel deiner Geräte. Nicht weitergeben und nicht ins Repo legen.</p>
+      <h2>Geräteschlüssel aus dem Home-Connect-Konto holen</h2>
+      <p class="steps">Einmalig nötig, mit Internet. Du meldest dich auf der <b>offiziellen Home-Connect-Seite</b> an;
+        dein Passwort sieht das Dashboard nicht. Beide Geräte müssen vorher in der Home-Connect-App eingerichtet sein.
+        Am besten an dem PC ausführen, auf dem das Dashboard läuft.</p>
+      <div class="acts">
+        <select id="region"><option value="EU" selected>Europa</option><option value="NA">Nordamerika</option><option value="CN">China</option></select>
+        <button class="btn pri" id="anmelden">Bei Home Connect anmelden</button>
+        <span class="msg" id="kontomsg"></span>
+      </div>
+      <div id="warten" hidden>
+        <p class="steps" id="automatik" hidden>Nach der Anmeldung fragt der Browser, ob <b>Siemens-Dashboard</b> geöffnet werden darf: bitte <b>Öffnen</b> wählen.</p>
+        <p class="hinweis"><a id="anmeldelink" target="_blank" rel="noopener noreferrer">Anmeldeseite erneut öffnen</a></p>
+        <details id="vonhand"><summary>Es passiert nichts? Adresse von Hand einfügen</summary>
+          <ol class="steps">
+            <li>Vor dem Anmelden auf der Anmeldeseite <b>F12</b> drücken und den Reiter <b>Konsole</b> öffnen.</li>
+            <li>Anmelden. Danach erscheint eine Zeile mit <b>hcauth://auth/prod?code=…</b> (je nach Browser steht die Adresse auch in der Adresszeile).</li>
+            <li>Die Zeile oder Adresse kopieren, hier einfügen und bestätigen.</li>
+          </ol>
+          <div class="acts"><input id="adresse" class="breit" placeholder="hcauth://auth/prod?code=…" autocomplete="off">
+            <button class="btn" id="uebernehmen">Übernehmen</button></div>
+        </details>
+      </div>
     </div>
+    <details class="panel"><summary>Alternativ: vorhandene Profil-ZIP importieren</summary>
+      <input type="file" id="datei" accept=".zip" multiple hidden>
+      <div class="acts"><button class="btn" id="import">ZIP-Datei wählen</button><span class="msg" id="importmsg"></span></div>
+    </details>
     <div id="geraeteliste"></div>
   </section>
 </main>

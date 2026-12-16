@@ -16,6 +16,7 @@ from aiohttp import web
 
 from siemens import APP_NAME, APP_VERSION
 from siemens import geraete as G
+from siemens import rueckruf
 from siemens.profile import Speicher
 from siemens.protokoll import Protokoll
 from siemens.web import app_bauen
@@ -126,6 +127,12 @@ async def selbsttest(args):
 
 
 def main():
+    # Vom Browser nach der Anmeldung gestartet. Nur diese festen Stellen auswerten:
+    # alles, was die Adresse sonst noch anhängen könnte, wird ignoriert.
+    a = sys.argv[1:]
+    if len(a) >= 4 and a[0] == "--anmeldung-port" and a[2] == "--anmeldung":
+        return rueckruf.weiterreichen(a[1], a[3]) if a[3].startswith("hcauth://") else 1
+    rueckruf.entfernen()  # Rest eines abgebrochenen Laufs
     p = argparse.ArgumentParser(description=f"{APP_NAME} v{APP_VERSION}")
     p.add_argument("--port", type=int, default=PORT, help=f"Webport (Standard {PORT})")
     p.add_argument("--host", default="0.0.0.0", help="127.0.0.1 = nur auf diesem PC")

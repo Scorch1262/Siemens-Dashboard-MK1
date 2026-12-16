@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.2.0
+- Geräteschlüssel direkt im Dashboard holen: Anmeldung auf der offiziellen Home-Connect-Seite, kein Zusatzprogramm
+- Windows: automatische Rückgabe nach der Anmeldung; sonst Adresse von Hand einfügen
+- ZIP-Import bleibt als Ausweichweg
+
 ## 1.1.0
 - Eigenes Programmlogo (Kochfeld und Geschirrspüler), auch als Symbol der exe
 - Ablegen auf dem Home-Bildschirm (iPad/iPhone) als Web-App mit diesem Symbol und ohne Browserleiste

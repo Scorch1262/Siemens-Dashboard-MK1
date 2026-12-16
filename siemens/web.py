@@ -1,12 +1,14 @@
 """Webserver und JSON-Schnittstelle."""
 
+import asyncio
 import time
 from pathlib import Path
 
 from aiohttp import web
 
-from . import APP_NAME, APP_VERSION
+from . import APP_NAME, APP_VERSION, rueckruf
 from .ansicht import alle_werte, geraet_ansicht
+from .konto import GUELTIG, Anmeldung
 from .profile import ProfilFehler
 
 TYPEN = {".html": "text/html", ".css": "text/css", ".js": "application/javascript", ".png": "image/png",
@@ -97,7 +99,75 @@ def app_bauen(web_ordner, speicher, verwaltung, protokoll, demo=False):
         await verwaltung.neu_verbinden(gid)
         return web.json_response({"ok": True})
 
+    konto = {"anmeldung": None, "zustand": "bereit", "meldung": "", "frist": None}
+    sperre = asyncio.Lock()
+
+    def aufraeumen():
+        rueckruf.entfernen()
+        if konto["frist"]:
+            konto["frist"].cancel()
+        konto["anmeldung"] = konto["frist"] = None
+
+    def lokal(request):
+        return request.remote in ("127.0.0.1", "::1")
+
+    async def konto_start(request):
+        gesperrt()
+        try:
+            region = str((await request.json())["region"])
+        except (ValueError, KeyError, TypeError):
+            raise ProfilFehler("Ungültige Anfrage.") from None
+        anmeldung = Anmeldung(region)
+        aufraeumen()
+        konto.update(anmeldung=anmeldung, zustand="wartet", meldung="")
+        # Automatische Rückgabe nur, wenn der Browser auf diesem PC läuft.
+        automatisch = lokal(request) and rueckruf.registrieren(request.transport.get_extra_info("sockname")[1])
+        konto["frist"] = asyncio.get_running_loop().call_later(GUELTIG, aufraeumen)
+        return web.json_response({"url": anmeldung.url, "automatisch": automatisch})
+
+    async def konto_fertig(request):
+        gesperrt()
+        try:
+            adresse = (await request.json())["url"]
+        except (ValueError, KeyError, TypeError):
+            raise ProfilFehler("Ungültige Anfrage.") from None
+        async with sperre:
+            anmeldung = konto["anmeldung"]
+            if anmeldung is None:
+                raise ProfilFehler("Es läuft keine Anmeldung. Bitte neu beginnen.")
+            code = anmeldung.code_aus(adresse)  # Tippfehler: Anmeldung bleibt offen
+            aufraeumen()
+            konto.update(zustand="laedt", meldung="")
+            try:
+                profile, fehlend = await anmeldung.abrufen(code)
+                ids = [gid for p in profile for gid in speicher.importieren(p)]
+            except ProfilFehler as exc:
+                konto.update(zustand="fehler", meldung=str(exc))
+                raise
+            except Exception:
+                konto.update(zustand="fehler", meldung="Unerwarteter Fehler beim Abruf.")
+                raise
+            for gid in ids:
+                await verwaltung.neu_verbinden(gid)
+            text = f"{len(ids)} Gerät(e) übernommen. Jetzt unten die IP-Adresse prüfen."
+            if fehlend:
+                text += " Ohne lokale Schlüssel: " + ", ".join(fehlend)
+            konto.update(zustand="fertig", meldung=text)
+        return web.json_response({"ok": True})
+
+    async def konto_rueckgabe(request):
+        if not lokal(request):
+            return web.json_response({"fehler": "Nur von diesem PC aus."}, status=403)
+        return await konto_fertig(request)
+
+    async def konto_status(_):
+        return web.json_response({"zustand": konto["zustand"], "meldung": konto["meldung"]})
+
+    async def beenden(_):
+        aufraeumen()
+
     app = web.Application(middlewares=[schutz], client_max_size=20 * 1024 * 1024)
+    app.on_cleanup.append(beenden)
     app.add_routes([
         web.get("/", statisch("index.html")),
         web.get("/style.css", statisch("style.css")),
@@ -111,6 +181,10 @@ def app_bauen(web_ordner, speicher, verwaltung, protokoll, demo=False):
         web.get("/api/verlauf", verlauf),
         web.get("/api/geraete", liste),
         web.post("/api/import", importieren),
+        web.post("/api/konto/start", konto_start),
+        web.post("/api/konto/abschluss", konto_fertig),
+        web.post("/api/konto/rueckgabe", konto_rueckgabe),
+        web.get("/api/konto/status", konto_status),
         web.post("/api/geraet", aendern),
         web.post("/api/entfernen", entfernen),
     ])

@@ -137,6 +137,44 @@ async function geraeteliste(){
   });
 }
 
+async function kontostatus(){
+  let s;
+  try { s = await api('api/konto/status'); }
+  catch (e) { setTimeout(kontostatus, 3000); return; }
+  if (s.zustand === 'laedt') meldung($('kontomsg'), 'Lade Geräteschlüssel …');
+  if (s.zustand === 'fertig' || s.zustand === 'fehler'){
+    meldung($('kontomsg'), s.meldung, s.zustand === 'fertig' ? 'ok' : 'err');
+    $('warten').hidden = true;
+    abfrage = false;
+    geraeteliste(); laden();
+    return;
+  }
+  setTimeout(kontostatus, 1500);
+}
+let abfrage = false;
+$('anmelden').onclick = async () => {
+  const fenster = window.open('', '_blank');   // sofort öffnen, sonst blockt der Browser
+  if (fenster) fenster.opener = null;
+  try {
+    const d = await post('api/konto/start', JSON.stringify({region: $('region').value}));
+    $('anmeldelink').href = d.url;
+    $('warten').hidden = false;
+    $('automatik').hidden = !d.automatisch;
+    $('vonhand').open = !d.automatisch;
+    $('adresse').value = '';
+    meldung($('kontomsg'), 'Warte auf die Anmeldung …');
+    if (fenster) fenster.location = d.url;
+    if (!abfrage){ abfrage = true; setTimeout(kontostatus, 1500); }
+  } catch (e) {
+    if (fenster) fenster.close();
+    meldung($('kontomsg'), e.message, 'err');
+  }
+};
+$('uebernehmen').onclick = async () => {
+  try { await post('api/konto/abschluss', JSON.stringify({url: $('adresse').value})); }
+  catch (e) { meldung($('kontomsg'), e.message, 'err'); }
+  $('adresse').value = '';
+};
 $('import').onclick = () => $('datei').click();
 $('datei').onchange = async ev => {
   let anzahl = 0;

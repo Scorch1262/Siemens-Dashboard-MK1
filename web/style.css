@@ -86,3 +86,9 @@ h2{margin:0 0 12px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;
   main{padding:10px}.zonen{grid-template-columns:1fr}.haupt{flex-wrap:wrap}.uhr{display:none}
   .tbl td.z{display:none}.tbl td.w{width:42%}
 }
+select{background:var(--bg2);border:1px solid var(--line2);color:var(--txt);padding:7px 10px;font-family:var(--mono);font-size:12px}
+a{color:var(--teal)}
+summary{cursor:pointer;color:var(--dim);font-size:12px;margin-top:6px}
+details.panel summary{margin:0}
+.breit{flex:1 1 260px;min-width:0;background:var(--bg2);border:1px solid var(--line2);padding:8px 10px;font-family:var(--mono);font-size:12px}
+p.steps{padding-left:0}

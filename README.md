@@ -1,4 +1,4 @@
-# Siemens-Dashboard-MK1 (v1.1.0)
+# Siemens-Dashboard-MK1 (v1.2.0)
 
 Zeigt Siemens-Geschirrspüler und Siemens-Induktionskochfeld auf einer Webseite im eigenen Netz.
 Die Werte werden **direkt von den Geräten** gelesen (verschlüsselter WebSocket), ohne Cloud.
@@ -12,13 +12,23 @@ Das Dashboard **liest nur**; es schaltet, startet oder verstellt nichts.
 
 1. Beide Geräte in der **Home-Connect-App** einrichten (WLAN).
 2. Im Router jedem Gerät eine **feste IP-Adresse** geben.
-3. Einmalig (mit Internet) den [Home Connect Profile Downloader](https://github.com/bruestel/homeconnect-profile-downloader)
-   starten: Region **Europe**, Target **Home Assistant - Home Connect Local**, anmelden.
-   Er lädt je Gerät eine ZIP mit den Geräteschlüsseln.
-4. `Siemens-Dashboard-MK1.exe` starten. Der Browser öffnet `http://127.0.0.1:8105`,
+3. `Siemens-Dashboard-MK1.exe` **auf dem PC** starten. Der Browser öffnet `http://127.0.0.1:8105`,
    im Netzwerk (Handy, Tablet) `http://<IP-des-PCs>:8105`. Beim ersten Start die Windows-Firewall
    für **private Netzwerke** zulassen.
-5. **Einstellungen** → ZIP-Dateien importieren → IP-Adressen eintragen → *Speichern und verbinden*.
+4. **Einstellungen** → *Bei Home Connect anmelden* (einmalig, mit Internet). Nach der Anmeldung fragt der
+   Browser, ob Siemens-Dashboard geöffnet werden darf → **Öffnen**. Die Geräteschlüssel werden übernommen.
+5. Die IP-Adressen eintragen → *Speichern und verbinden*.
+
+### Wie die Anmeldung funktioniert
+
+- Die Anmeldung läuft im Browser auf der offiziellen Home-Connect-Seite; das Passwort erreicht das Dashboard nicht.
+- Das Zugriffstoken wird einmal zum Abruf benutzt und nicht gespeichert.
+- Für die Rückgabe trägt sich das Programm während der Anmeldung beim Windows-Benutzer für `hcauth:` ein
+  (`HKEY_CURRENT_USER`, ohne Adminrechte) und danach wieder aus.
+- Passiert nach der Anmeldung nichts: vorher mit **F12** die Konsole öffnen, die Zeile mit `hcauth://…`
+  kopieren und im Dashboard unter *Adresse von Hand einfügen* eintragen.
+- Dieser Weg ist **nicht offiziell**: Er benutzt die Kennung der Home-Connect-App. Siemens/BSH kann ihn
+  jederzeit ändern. Bereits geholte Schlüssel funktionieren lokal weiter, solange das Gerät sie nicht wechselt.
 
 Ausprobieren ohne Geräte: `Siemens-Dashboard-MK1.exe --demo`
 
@@ -50,7 +60,7 @@ Welche Werte erscheinen, hängt vom Modell ab.
 ## exe bauen
 
 - **GitHub:** Inhalt dieses Ordners ins Repo pushen (auch den versteckten Ordner `.github`).
-  Jeder Push auf `main` erzeugt unter *Actions* das Paket als Artefakt; ein Tag `v1.1.0` legt ein Release an.
+  Jeder Push auf `main` erzeugt unter *Actions* das Paket als Artefakt; ein Tag `v1.2.0` legt ein Release an.
 - **Ohne Internet:** siehe [`offline_build_kit/ANLEITUNG.md`](offline_build_kit/ANLEITUNG.md).
 
 ## Sicherheit
@@ -60,6 +70,9 @@ Welche Werte erscheinen, hängt vom Modell ab.
   ändern oder entfernen. Die Schlüssel werden nie ausgeliefert. Keine Portfreigabe ins Internet einrichten.
 
 ## Lizenzen
+
+Der Anmeldeablauf folgt [homeconnect-profile-downloader](https://github.com/bruestel/homeconnect-profile-downloader)
+und home-disconnect (beide MIT).
 
 Nutzt [home-disconnect](https://github.com/vemboy200/home-disconnect) (MIT), aiohttp (Apache-2.0),
 PyCryptodome, xmltodict. Kein Produkt von Siemens/BSH.
