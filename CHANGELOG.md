@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.5.0
+- MQTT ohne Retain: der Broker speichert keine Werte; Wiederholung alle 30 Sekunden
+- Früher gespeicherte Einträge des Dashboards werden beim Verbinden gelöscht
+
 ## 1.4.0
 - MQTT: jeder Wert lässt sich einzeln an- und abwählen; abgewählte Werte werden beim Broker gelöscht
 

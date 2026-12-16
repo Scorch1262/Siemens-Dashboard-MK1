@@ -30,6 +30,7 @@ class Broker:
 
     def __init__(self):
         self.werte, self.anmeldung = {}, b""
+        self.gespeichert = {}  # Retain-Einträge wie bei einem echten Broker
 
     async def start(self):
         self.server = await asyncio.start_server(self._kunde, "127.0.0.1", 0)
@@ -53,7 +54,18 @@ class Broker:
                     schreiber.write(b"\x20\x02\x00\x00")
                 elif art == 3:
                     n = int.from_bytes(daten[:2], "big")
-                    self.werte[daten[2:2 + n].decode()] = daten[2 + n:].decode()
+                    thema, wert = daten[2:2 + n].decode(), daten[2 + n:].decode()
+                    self.werte[thema] = wert
+                    if kopf & 1:
+                        self.gespeichert.pop(thema, None)
+                        if wert:
+                            self.gespeichert[thema] = wert
+                elif art == 8:
+                    schreiber.write(b"\x90\x03" + daten[:2] + b"\x00")
+                    for thema, wert in list(self.gespeichert.items()):
+                        t = thema.encode()
+                        inhalt = len(t).to_bytes(2, "big") + t + wert.encode()
+                        schreiber.write(bytes([0x31, len(inhalt)]) + inhalt)
                 elif art == 12:
                     schreiber.write(b"\xd0\x00")
                 elif art == 14:
@@ -107,6 +119,8 @@ class VersandTest(unittest.IsolatedAsyncioTestCase):
     async def test_senden_speichern_passwort(self):
         broker = Broker()
         port = await broker.start()
+        broker.gespeichert = {"haus/status": "online", "haus/kochfeld/betrieb": "alt",
+                              "haus/eigenes/thema": "bleibt"}
         self.addCleanup(broker.server.close)
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -121,31 +135,37 @@ class VersandTest(unittest.IsolatedAsyncioTestCase):
                 break
             await asyncio.sleep(0.1)
         self.assertEqual(broker.werte["haus/kochfeld/zone/vorne_links/stufe"], "7")
-        self.assertEqual(broker.werte["haus/status"], "online")
+        await self.warten(lambda: broker.werte.get("haus/status") == "online")
         self.assertIn(b"geheim", broker.anmeldung)
+        # Alte Retain-Einträge verschwinden, fremde bleiben, neue entstehen nicht.
+        await self.warten(lambda: broker.gespeichert == {"haus/eigenes/thema": "bleibt"})
         self.assertNotIn("geheim", str(mqtt.oeffentlich()))
         await mqtt.konfigurieren({**daten, "passwort": ""})
         self.assertEqual(mqtt.konfig["passwort"], "geheim")
         # An einen anderen Broker geht das gespeicherte Passwort nicht.
         await mqtt.konfigurieren({**daten, "passwort": "", "host": "localhost"})
         self.assertEqual(mqtt.konfig["passwort"], "")
-        # Einzelne Werte abwählen: gelöscht beim Broker, bleibt nach Speichern abgewählt.
+        # Einzelne Werte abwählen: wird nicht mehr gesendet, bleibt nach Speichern abgewählt.
         await mqtt.konfigurieren(daten)
         stufe = "kochfeld/zone/vorne_links/stufe"
         await self.warten(lambda: broker.werte.get("haus/" + stufe) == "7")
         await mqtt.auswaehlen([stufe], False)
-        await self.warten(lambda: broker.werte.get("haus/" + stufe) == "")
-        await mqtt.konfigurieren(daten)
-        await self.warten(lambda: mqtt.zustand == "verbunden")
+        del broker.werte["haus/" + stufe]
+        mqtt.voll = 0.0  # Wiederholung sofort auslösen
         mqtt.senden()
         await asyncio.sleep(0.3)
-        self.assertEqual(broker.werte["haus/" + stufe], "")
+        self.assertNotIn("haus/" + stufe, broker.werte)
         self.assertEqual({x["name"]: x["an"] for x in mqtt.auswahl()}[stufe], False)
         self.assertIn(stufe, Mqtt(Path(tmp.name), mqtt.verwaltung).konfig["aus"])
         await mqtt.auswaehlen([stufe], True)
         await self.warten(lambda: broker.werte.get("haus/" + stufe) == "7")
+        # Unveränderte Werte kommen mit der Wiederholung erneut.
+        del broker.werte["haus/" + stufe]
+        mqtt.voll = 0.0
+        await self.warten(lambda: broker.werte.get("haus/" + stufe) == "7")
+        self.assertEqual(broker.gespeichert, {"haus/eigenes/thema": "bleibt"})
         await mqtt.auswaehlen(["status"], False)
-        await self.warten(lambda: broker.werte.get("haus/status") == "")
+        self.assertFalse(mqtt.auswahl()[0]["an"])
         with self.assertRaises(ProfilFehler):
             await mqtt.auswaehlen(["a/#"], False)
         for falsch in ({"praefix": "a/#"}, {"port": 0}, {"host": "a b"}):

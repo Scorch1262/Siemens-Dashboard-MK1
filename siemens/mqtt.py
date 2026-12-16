@@ -4,6 +4,8 @@ import asyncio
 import contextlib
 import json
 import os
+import re
+import time
 
 import paho.mqtt.client as paho
 
@@ -12,6 +14,11 @@ from .profile import ProfilFehler, host_pruefen
 
 STANDARD = {"aktiv": False, "host": "127.0.0.1", "port": 1883, "benutzer": "", "passwort": "", "praefix": "siemens", "aus": []}
 TAKT = 2
+WIEDERHOLUNG = 30  # ohne Retain: so oft kommt der ganze Stand erneut
+# Nur Themen dieses Programms dürfen beim Aufräumen gelöscht werden.
+_EIGENE = re.compile(r"status|(spueler|kochfeld|sonstiges)(_\d+)?/(verbindung|betrieb|strom|programm|phase|tuer|"
+                     r"fortschritt|restzeit|restzeit_minuten|aktive_zonen|stromverbrauch/[^/]+|"
+                     r"zone/[^/]+/(aktiv|stufe|restwaerme|timer_minuten))")
 
 
 def _uhr(sekunden):
@@ -77,7 +84,7 @@ class Mqtt:
         self.client = self.task = None
         self.zustand = "aus"
         self.gesendet = {}
-        self.geloescht = set()  # abgewählte Themen, deren alter Wert beim Broker gelöscht ist
+        self.voll = 0.0  # wann zuletzt alles gesendet wurde
         self._praefix = ""
 
     # ---------- Einstellungen ----------
@@ -131,11 +138,8 @@ class Mqtt:
             raise ProfilFehler("Ungültige Auswahl.")
         self.konfig["aus"] = sorted(aus)
         self._speichern()
-        self.geloescht -= set(namen)
         if "status" in namen and ("status" in alt) != ("status" in aus):
             # Die Abmeldung "offline" wird beim Verbinden vereinbart, daher neu verbinden.
-            if self.client and self.client.is_connected() and "status" in aus:
-                self.client.publish(f"{self._praefix}/status", "", retain=True)
             await self.stopp()
             self.start()
         else:
@@ -158,15 +162,15 @@ class Mqtt:
         self.zustand = "verbinden"
         self._praefix = k["praefix"]
         self.gesendet = {}
-        self.geloescht = set()
         c = paho.Client(paho.CallbackAPIVersion.VERSION2)
         if k["benutzer"]:
             c.username_pw_set(k["benutzer"], k["passwort"] or None)
         if "status" not in k["aus"]:
-            c.will_set(f"{self._praefix}/status", "offline", retain=True)
+            c.will_set(f"{self._praefix}/status", "offline")
         c.on_connect = self._verbunden
         c.on_disconnect = self._getrennt
         c.on_connect_fail = self._fehlgeschlagen
+        c.on_message = self._alten_eintrag_loeschen
         c.reconnect_delay_set(2, 60)
         self.client = c
         c.connect_async(k["host"], k["port"], keepalive=30)
@@ -178,9 +182,15 @@ class Mqtt:
             self.zustand = f"abgelehnt: {grund}"
             return
         self.zustand = "verbunden"
-        self.gesendet, self.geloescht = {}, set()  # nach jeder Verbindung alles neu senden
-        if "status" not in self.konfig["aus"]:
-            client.publish(f"{self._praefix}/status", "online", retain=True)
+        self.gesendet, self.voll = {}, 0.0  # nach jeder Verbindung alles neu senden
+        client.subscribe(f"{self._praefix}/#")  # nur, um früher gespeicherte Einträge zu finden
+
+    def _alten_eintrag_loeschen(self, client, _daten, nachricht):
+        """Versionen bis 1.4.0 haben mit Retain gesendet; diese Reste verschwinden hier."""
+        thema = nachricht.topic.removeprefix(self._praefix + "/")
+        if nachricht.retain and nachricht.payload and _EIGENE.fullmatch(thema):
+            client.publish(nachricht.topic, "", retain=True)  # leer + Retain = Eintrag löschen
+            self.voll = 0.0  # die leere Meldung gleich wieder mit dem aktuellen Wert überschreiben
 
     def _getrennt(self, *_):
         if self.zustand == "verbunden":
@@ -196,15 +206,15 @@ class Mqtt:
         if not self.client or not self.client.is_connected():
             return
         aus = set(self.konfig["aus"])
-        for thema in aus - self.geloescht:
-            self.client.publish(f"{self._praefix}/{thema}", "", retain=True)
-        self.geloescht |= aus
+        alles = time.monotonic() - self.voll >= WIEDERHOLUNG
+        if alles:
+            self.voll = time.monotonic()
+            if "status" not in aus:
+                self.client.publish(f"{self._praefix}/status", "online")
         neu = {t: w for t, w in self.aktuell().items() if t not in aus}
         for thema, wert in neu.items():
-            if self.gesendet.get(thema) != wert:
-                self.client.publish(f"{self._praefix}/{thema}", wert, retain=True)
-        for thema in self.gesendet.keys() - neu.keys() - aus:
-            self.client.publish(f"{self._praefix}/{thema}", "", retain=True)  # löscht den alten Wert
+            if alles or self.gesendet.get(thema) != wert:
+                self.client.publish(f"{self._praefix}/{thema}", wert)
         self.gesendet = neu
 
     async def _lauf(self):
@@ -223,7 +233,7 @@ class Mqtt:
         c, self.client, self.task = self.client, None, None
         if c:
             if c.is_connected() and "status" not in self.konfig["aus"]:
-                c.publish(f"{self._praefix}/status", "offline", retain=True)
+                c.publish(f"{self._praefix}/status", "offline")
             c.disconnect()
             await asyncio.to_thread(c.loop_stop)
         self.zustand = "aus"
