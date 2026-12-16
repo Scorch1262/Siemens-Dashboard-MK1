@@ -22,8 +22,6 @@
   </div>
   <nav>
     <button data-tab="uebersicht" class="on">Übersicht</button>
-    <button data-tab="verlauf">Verlauf</button>
-    <button data-tab="werte">Alle Werte</button>
     <button data-tab="einstellungen">Einstellungen</button>
   </nav>
   <div class="uhr" id="uhr"></div>
@@ -31,12 +29,14 @@
 <main>
   <div class="banner" id="banner"></div>
   <section id="uebersicht"><div id="karten" class="karten"></div></section>
-  <section id="verlauf" hidden><div class="panel"><h2>Ereignisse</h2><div id="ereignisse"></div></div></section>
-  <section id="werte" hidden>
-    <input class="suche" id="suche" placeholder="Suchen …">
-    <div id="rohwerte"></div>
-  </section>
   <section id="einstellungen" hidden>
+    <div class="unter">
+      <button data-unter="geraete" class="on">Geräte</button>
+      <button data-unter="mqtt">MQTT</button>
+      <button data-unter="verlauf">Verlauf</button>
+      <button data-unter="werte">Alle Werte</button>
+    </div>
+    <div id="u-geraete">
     <div class="panel">
       <h2>Geräteschlüssel aus dem Home-Connect-Konto holen</h2>
       <p class="steps">Einmalig nötig, mit Internet. Du meldest dich auf der <b>offiziellen Home-Connect-Seite</b> an;
@@ -66,6 +66,28 @@
       <div class="acts"><button class="btn" id="import">ZIP-Datei wählen</button><span class="msg" id="importmsg"></span></div>
     </details>
     <div id="geraeteliste"></div>
+    </div>
+    <div id="u-mqtt" hidden>
+      <div class="panel">
+        <h2>MQTT-Broker</h2>
+        <p class="steps">Sendet Betriebszustände, Fortschritt und Restzeit. Das Dashboard empfängt keine Befehle. Die Verbindung zum Broker ist unverschlüsselt.</p>
+        <label class="haken"><input type="checkbox" id="m-aktiv"> Daten an den Broker senden</label>
+        <div class="f">
+          <label>Adresse des Brokers<input id="m-host" autocomplete="off" placeholder="127.0.0.1 = derselbe Rechner"></label>
+          <label>Port<input id="m-port" inputmode="numeric"></label>
+          <label>Benutzer (optional)<input id="m-benutzer" autocomplete="off"></label>
+          <label>Passwort (optional)<input id="m-passwort" type="password" autocomplete="new-password"></label>
+          <label>Erstes Thema<input id="m-praefix" autocomplete="off"></label>
+        </div>
+        <div class="acts"><button class="btn pri" id="m-speichern">Speichern</button><span class="msg" id="m-meldung"></span></div>
+      </div>
+      <div class="panel"><h2>Themen und aktuelle Werte</h2><p class="hinweis" id="m-verbrauch"></p><table class="tbl" id="m-themen"></table></div>
+    </div>
+    <div id="u-verlauf" hidden><div class="panel"><h2>Ereignisse</h2><div id="ereignisse"></div></div></div>
+    <div id="u-werte" hidden>
+      <input class="suche" id="suche" placeholder="Suchen …">
+      <div id="rohwerte"></div>
+    </div>
   </section>
 </main>
 <script src="app.js"></script>

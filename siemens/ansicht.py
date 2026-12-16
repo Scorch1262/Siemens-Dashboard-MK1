@@ -37,6 +37,23 @@ MELDUNGEN = {
 }
 _ZONE = re.compile(r"^Cooking\.Hob\.Status\.Zone\.(\d+)\.(.+)$")
 _AUS = {None, "", "Off", "Inactive", "None", "NotActive", "0", 0, False}
+# Zonen-Nummern der BSH-Kochfelder. 340 und 120 sind zusammengeschaltete Seiten.
+POSITIONEN = {
+    100: ("vorne_links", "vorne links"), 200: ("hinten_links", "hinten links"),
+    500: ("mitte", "Mitte"), 300: ("hinten_rechts", "hinten rechts"),
+    400: ("vorne_rechts", "vorne rechts"), 340: ("rechts", "rechts gesamt"),
+    120: ("links", "links gesamt"),
+}
+VERBUNDEN = {340: (300, 400), 120: (100, 200)}
+# Nur echte Messwerte. Schalter, Kochstufen und Prognosen zählen nicht als Verbrauch.
+_VERBRAUCH = re.compile(r"\.Status\..*(Power|Energy|Consumption|Wattage)", re.I)
+_KEIN_VERBRAUCH = re.compile(r"PowerState|PowerLevel|PowerManagement|Forecast|PowerSupply", re.I)
+
+
+def _verbrauch(werte):
+    return {name.split(".")[-1]: e["wert"] for name, e in werte.items()
+            if _VERBRAUCH.search(name) and not _KEIN_VERBRAUCH.search(name)
+            and isinstance(e["wert"], (int, float)) and not isinstance(e["wert"], bool)}
 
 
 def kurz(wert):
@@ -140,10 +157,21 @@ def _kochfeld(v, w):
             return w.sekunden(felder[feld], richtung, aktiv) if feld in felder else None
 
         stufe, zustand, betrieb = z("PowerLevel"), z("State"), z("OperationState")
-        aktiv = any(x not in _AUS for x in (stufe, betrieb)) or zustand not in _AUS
+        # "NotSelectable" heißt: diese Zone gibt es gerade nicht (z. B. rechts gesamt).
+        if zustand == "NotSelectable":
+            aktiv = False
+        elif stufe not in _AUS:
+            aktiv = True
+        elif zustand is not None:
+            aktiv = zustand in ("Active", "On")
+        else:
+            aktiv = betrieb in ("Run", "Pause", "ActionRequired")
         temp, aufheizen = z("CurrentTemperature"), z("HeatupProgress")
         liste.append({
             "nr": nummer,
+            "position": POSITIONEN.get(nummer, (f"zone_{nummer}", ""))[0],
+            "lage": POSITIONEN.get(nummer, ("", ""))[1],
+            "restwaerme": zustand == "ResiduelHeat",
             "aktiv": aktiv,
             "stufe": None if stufe in _AUS else klartext(stufe),
             "status": None if zustand is None else BETRIEB.get(zustand, klartext(zustand)),
@@ -154,10 +182,12 @@ def _kochfeld(v, w):
             "dauer": zeit("ElapsedProgramTime", 0),
             "rest": zeit("RemainingProgramTime", -1),
         })
+    # Ist eine Seite zusammengeschaltet, zählen ihre Einzelzonen nicht doppelt.
+    verdeckt = {t for z in liste if z["aktiv"] for t in VERBUNDEN.get(z["nr"], ())}
     lueftung = w("Cooking.Hob.Setting.Ventilation")
     return {
         "zonen": liste,
-        "aktive_zonen": sum(1 for z in liste if z["aktiv"]),
+        "aktive_zonen": sum(1 for z in liste if z["aktiv"] and z["nr"] not in verdeckt),
         "lueftung": None if lueftung is None else klartext(lueftung),
     }
 
@@ -187,6 +217,7 @@ def geraet_ansicht(v):
         "kindersicherung": kindersicherung,
         "wlan": w("BSH.Common.Status.WiFiSignalStrength"),
         "meldungen": _meldungen(v.werte),
+        "verbrauch": _verbrauch(v.werte),
     }
     if art == "spueler":
         daten["spueler"] = _spueler(v, w)

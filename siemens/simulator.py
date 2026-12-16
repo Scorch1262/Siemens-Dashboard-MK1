@@ -258,11 +258,15 @@ def kochfeld_profil():
         ("BSH.Common.Setting.PowerState", "enum", "On", ["Off", "On", "Standby"]),
         ("BSH.Common.Setting.ChildLock", "bool", False, None),
     ]
-    start = {1: ("9", 210, 0, 65), 2: ("4", 1260, 540, 0), 3: ("Off", 0, 0, 0), 4: ("Off", 0, 0, 0)}
+    start = {100: ("9", 210, 0, 65), 200: ("4", 1260, 540, 0), 300: ("Off", 0, 0, 0),
+             340: ("Off", 0, 0, 0), 400: ("Off", 0, 0, 0), 500: ("Off", 0, 0, 0)}
+    zustaende = ["NotSelectable", "Off", "Active", "ResiduelHeat"]
     for nr, (stufe, dauer, rest, heizen) in start.items():
         basis = f"Cooking.Hob.Status.Zone.{nr:03d}."
+        zustand = "NotSelectable" if nr == 340 else "ResiduelHeat" if nr == 400 else \
+            "Off" if stufe == "Off" else "Active"
         merkmale += [
-            (basis + "State", "enum", "Off" if stufe == "Off" else "On", ["Off", "On"]),
+            (basis + "State", "enum", zustand, zustaende),
             (basis + "PowerLevel", "enum", stufe, stufen),
             (basis + "ElapsedProgramTime", "int", dauer, None),
             (basis + "RemainingProgramTime", "int", rest, None),
@@ -281,4 +285,4 @@ async def demo_ablauf(spueler, kochfeld):
         fortschritt = fortschritt + 1 if fortschritt < 99 else 1
         await spueler.setzen("BSH.Common.Option.ProgramProgress", fortschritt)
         await spueler.setzen("BSH.Common.Option.RemainingProgramTime", rest)
-        await kochfeld.setzen("Cooking.Hob.Status.Zone.001.ElapsedProgramTime", dauer)
+        await kochfeld.setzen("Cooking.Hob.Status.Zone.100.ElapsedProgramTime", dauer)

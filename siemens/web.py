@@ -9,6 +9,7 @@ from aiohttp import web
 from . import APP_NAME, APP_VERSION, rueckruf
 from .ansicht import alle_werte, geraet_ansicht
 from .konto import GUELTIG, Anmeldung
+from .mqtt import Mqtt
 from .profile import ProfilFehler
 
 TYPEN = {".html": "text/html", ".css": "text/css", ".js": "application/javascript", ".png": "image/png",
@@ -32,7 +33,7 @@ async def schutz(request, handler):
     return antwort
 
 
-def app_bauen(web_ordner, speicher, verwaltung, protokoll, demo=False):
+def app_bauen(web_ordner, speicher, verwaltung, protokoll, demo=False, mqtt=None):
     web_ordner = Path(web_ordner)
 
     def statisch(name):
@@ -98,6 +99,28 @@ def app_bauen(web_ordner, speicher, verwaltung, protokoll, demo=False):
         speicher.entfernen(gid)
         await verwaltung.neu_verbinden(gid)
         return web.json_response({"ok": True})
+
+    mqtt = mqtt or Mqtt(speicher.ordner, verwaltung)
+
+    async def mqtt_lesen(_):
+        return web.json_response({"konfig": mqtt.oeffentlich(), "zustand": mqtt.zustand,
+                                  "themen": mqtt.aktuell()})
+
+    async def mqtt_speichern(request):
+        gesperrt()
+        try:
+            d = await request.json()
+            assert isinstance(d, dict)
+        except (ValueError, AssertionError):
+            raise ProfilFehler("Ungültige Anfrage.") from None
+        await mqtt.konfigurieren(d)
+        return web.json_response({"ok": True})
+
+    async def mqtt_start(_):
+        mqtt.start()
+
+    async def mqtt_stopp(_):
+        await mqtt.stopp()
 
     konto = {"anmeldung": None, "zustand": "bereit", "meldung": "", "frist": None}
     sperre = asyncio.Lock()
@@ -167,7 +190,9 @@ def app_bauen(web_ordner, speicher, verwaltung, protokoll, demo=False):
         aufraeumen()
 
     app = web.Application(middlewares=[schutz], client_max_size=20 * 1024 * 1024)
+    app.on_startup.append(mqtt_start)
     app.on_cleanup.append(beenden)
+    app.on_cleanup.append(mqtt_stopp)
     app.add_routes([
         web.get("/", statisch("index.html")),
         web.get("/style.css", statisch("style.css")),
@@ -179,6 +204,8 @@ def app_bauen(web_ordner, speicher, verwaltung, protokoll, demo=False):
         web.get("/api/data", daten),
         web.get("/api/werte", werte),
         web.get("/api/verlauf", verlauf),
+        web.get("/api/mqtt", mqtt_lesen),
+        web.post("/api/mqtt", mqtt_speichern),
         web.get("/api/geraete", liste),
         web.post("/api/import", importieren),
         web.post("/api/konto/start", konto_start),

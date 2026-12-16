@@ -5,7 +5,7 @@ import re
 import time
 from pathlib import Path
 
-from .ansicht import BETRIEB, MELDUNGEN, TUER, art_von, klartext, kurz
+from .ansicht import BETRIEB, MELDUNGEN, POSITIONEN, TUER, art_von, klartext, kurz
 
 MAX = 500
 
@@ -30,7 +30,9 @@ class Protokoll:
             letzter = name.split(".")[-1]
             text = f"Meldung: {MELDUNGEN.get(letzter, (klartext(letzter), ''))[0]}"
         elif m := re.match(r"^Cooking\.Hob\.Status\.Zone\.(\d+)\.PowerLevel$", name):
-            text = f"Kochzone {int(m.group(1))}: Stufe {klartext(wert)}"
+            nr = int(m.group(1))
+            lage = POSITIONEN.get(nr, ("", str(nr)))[1]
+            text = f"Kochzone {lage}: Stufe {klartext(wert)}"
         if not text:
             return
         titel = v.konfig["name"] or {"spueler": "Geschirrspüler", "kochfeld": "Kochfeld"}.get(

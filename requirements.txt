@@ -10,3 +10,4 @@ propcache==0.5.4
 pycryptodome==4.8.0
 xmltodict==1.1.1
 yarl==1.25.1
+paho-mqtt==2.2.0

@@ -1,5 +1,12 @@
 # Änderungen
 
+## 1.3.0
+- Behoben: nicht wählbare Zonen (z. B. 340, rechte Seite gesamt) werden nicht mehr als „an“ angezeigt
+- Kochfeld in der Anordnung des ED877HWC1E, mit Restwärme und zusammengeschalteter Seite
+- MQTT: Betriebszustände, Fortschritt, Restzeit und (falls gemeldet) Stromverbrauch
+- „Verlauf“ und „Alle Werte“ liegen jetzt unter „Einstellungen“
+- Neue Abhängigkeit: paho-mqtt
+
 ## 1.2.2
 - Behoben: Rücksprung-Adresse https://app.home-connect.com/auth/prod wird angenommen (nicht nur hcauth://)
 - Einfachere Anleitung: Adresse aus der Adresszeile der Fehlerseite kopieren, keine Entwicklerwerkzeuge

@@ -104,16 +104,16 @@ class VerbindungTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([m["text"] for m in s["meldungen"]], ["Salz fast leer"])
         k = self.ansicht("kochfeld")["kochfeld"]
         self.assertEqual(k["aktive_zonen"], 2)
-        self.assertEqual([z["stufe"] for z in k["zonen"]], ["9", "4", None, None])
+        self.assertEqual([z["stufe"] for z in k["zonen"]], ["9", "4", None, None, None, None])
 
     async def test_aenderungen_und_protokoll(self):
         await self.sims[0].setzen("BSH.Common.Status.DoorState", "Open")
-        await self.sims[1].setzen("Cooking.Hob.Status.Zone.003.PowerLevel", "7")
+        await self.sims[1].setzen("Cooking.Hob.Status.Zone.300.PowerLevel", "7")
         await warte(lambda: self.ansicht("spueler")["tuer"] == "Offen"
                     and self.ansicht("kochfeld")["kochfeld"]["aktive_zonen"] == 3)
         texte = [e["text"] for e in self.protokoll.eintraege]
         self.assertIn("Tür: Offen", texte)
-        self.assertIn("Kochzone 3: Stufe 7", texte)
+        self.assertIn("Kochzone hinten rechts: Stufe 7", texte)
 
     async def test_wiederverbinden(self):
         alt = G.PAUSEN

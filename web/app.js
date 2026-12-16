@@ -1,7 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let tab = 'uebersicht', daten = null, rohwerte = null;
+let tab = 'uebersicht', unter = 'geraete', daten = null, rohwerte = null;
 
 function dauer(s){
   if (s === null || s === undefined) return '–';
@@ -39,29 +39,53 @@ function spueler(g){
   return `<div class="haupt">${ring(s.fortschritt)}<div><div class="gross">${esc(gross)}</div>
       <div class="klein">${esc(klein)}</div></div></div>
     <div class="kv">${feld(s.programm_aktiv ? 'Programm' : 'Gewählt', s.programm)}${feld('Phase', s.programm_aktiv ? s.phase : null)}
-      ${feld('Tür', g.tuer)}${feld('Optionen', s.optionen.join(', '))}${feld('Strom', g.strom)}${feld('Spülgänge', s.zaehler)}</div>`;
+      ${feld('Tür', g.tuer)}${feld('Optionen', s.optionen.join(', '))}${feld('Strom', g.strom)}${feld('Spülgänge', s.zaehler)}${verbrauch(g)}</div>`;
+}
+
+// Lage der Zonen beim Siemens ED877HWC1E (812 x 520 mm), Angaben in mm: Mitte x/y, Breite, Höhe.
+const FELD = {200: [150,140,145,145], 100: [150,365,180,180], 500: [406,200,240,240],
+  300: [662,142,210,190], 400: [662,368,210,190]};
+const SEITEN = {340: {teile: [300,400], lage: [662,255,215,420]}, 120: {teile: [100,200], lage: [150,252,185,420]}};
+const prozent = (wert, ganz) => (wert / ganz * 100).toFixed(2) + '%';
+
+function platte(z, [x, y, b, h], form){
+  const lage = [prozent(x - b / 2, 812), prozent(y - h / 2, 520), prozent(b, 812), prozent(h, 520)].join();
+  const stufe = z && z.aktiv ? (z.stufe === 'Boost' ? 'B' : z.stufe ?? 'an') : z && z.restwaerme ? 'H' : '';
+  let unten = '';
+  if (z && z.aktiv) unten = z.rest ? 'Timer ' + dauer(z.rest) : z.dauer ? dauer(z.dauer) : '';
+  else if (z && z.restwaerme) unten = 'Restwärme';
+  const art = z && z.aktiv ? 'an' : z && z.restwaerme ? 'warm' : '';
+  return `<div class="platte ${form} ${art}" data-lage="${lage}" title="${z ? 'Zone ' + z.nr + ' ' + esc(z.lage) : ''}">
+    <b>${esc(stufe)}</b><span>${esc(unten)}</span></div>`;
 }
 
 function kochfeld(g){
   const k = g.kochfeld;
-  const zonen = k.zonen.map(z => {
-    const zeilen = [];
-    if (z.aktiv){
-      if (z.dauer) zeilen.push('seit ' + dauer(z.dauer));
-      if (z.rest) zeilen.push('Timer ' + dauer(z.rest));
-      if (z.aufheizen !== null) zeilen.push('Aufheizen ' + z.aufheizen + ' %');
-      if (z.bratsensor) zeilen.push('Bratsensor ' + z.bratsensor);
-      if (z.temperatur !== null) zeilen.push(z.temperatur + ' °C');
-    }
-    const stufe = z.stufe ?? (z.aktiv ? 'an' : '0');
-    return `<div class="zone ${z.aktiv ? 'an' : ''}"><div class="platte">${esc(stufe === 'Boost' ? 'B' : stufe)}</div>
-      <div class="txt"><b>Zone ${z.nr}</b>${z.aktiv ? zeilen.map(esc).join('<br>') : 'aus'}</div></div>`;
+  const nach = Object.fromEntries(k.zonen.map(z => [z.nr, z]));
+  const zusammen = Object.entries(SEITEN).filter(([nr]) => nach[nr] && nach[nr].aktiv);
+  const verdeckt = zusammen.flatMap(([, s]) => s.teile);
+  const platten = Object.entries(FELD).filter(([nr]) => !verdeckt.includes(+nr))
+    .map(([nr, lage]) => platte(nach[nr], lage, 'rund'))
+    .concat(zusammen.map(([nr, s]) => platte(nach[nr], s.lage, 'lang'))).join('');
+  const aktiv = k.zonen.filter(z => z.aktiv && !verdeckt.includes(z.nr));
+  const zeilen = aktiv.map(z => {
+    const t = [z.stufe ? 'Stufe ' + z.stufe : 'an'];
+    if (z.dauer) t.push('seit ' + dauer(z.dauer));
+    if (z.rest) t.push('Timer ' + dauer(z.rest));
+    if (z.aufheizen !== null) t.push('Aufheizen ' + z.aufheizen + ' %');
+    if (z.bratsensor) t.push('Bratsensor ' + z.bratsensor);
+    if (z.temperatur !== null) t.push(z.temperatur + ' °C');
+    return `<tr><td>${esc(z.lage || 'Zone ' + z.nr)}</td><td class="w">${t.map(esc).join(' · ')}</td></tr>`;
   }).join('');
-  return `${zonen ? `<div class="zonen">${zonen}</div>` : '<div class="leer">Noch keine Kochzonen-Werte empfangen. Das Gerät meldet sie ggf. erst beim Kochen.</div>'}
+  return `<div class="kochfeld">${platten}<div class="bedienung"></div></div>
+    ${k.zonen.length ? '' : '<div class="leer">Noch keine Kochzonen-Werte empfangen. Das Gerät meldet sie ggf. erst beim Kochen.</div>'}
+    ${zeilen ? `<table class="tbl">${zeilen}</table>` : ''}
     <div class="kv">${feld('Betrieb', g.betrieb)}${feld('Aktive Zonen', k.zonen.length ? k.aktive_zonen : null)}
       ${feld('Strom', g.strom)}${feld('Kindersicherung', g.kindersicherung === null ? null : (g.kindersicherung ? 'Ein' : 'Aus'))}
-      ${feld('Lüftersteuerung', k.lueftung)}</div>`;
+      ${feld('Lüftersteuerung', k.lueftung)}${verbrauch(g)}</div>`;
 }
+
+const verbrauch = g => Object.entries(g.verbrauch).map(([n, w]) => feld(n, w)).join('');
 
 function karte(g){
   const ok = g.zustand === 'verbunden';
@@ -86,9 +110,15 @@ async function laden(){
     $('banner').hidden = !daten.demo;
     $('banner').textContent = 'Demo-Modus: nachgebildete Geräte, keine echten Daten.';
     $('karten').innerHTML = daten.geraete.length ? daten.geraete.map(karte).join('')
-      : '<div class="panel"><h2>Noch kein Gerät</h2><div class="leer">Unter „Einstellungen“ die Profil-ZIP importieren.</div></div>';
-    if (tab === 'verlauf') await verlauf();
-    if (tab === 'werte') { rohwerte = await api('api/werte'); zeigeWerte(); }
+      : '<div class="panel"><h2>Noch kein Gerät</h2><div class="leer">Unter „Einstellungen“ bei Home Connect anmelden.</div></div>';
+    // Per Skript gesetzt: style-Attribute im HTML blockiert die Content-Security-Policy.
+    document.querySelectorAll('[data-lage]').forEach(e =>
+      [e.style.left, e.style.top, e.style.width, e.style.height] = e.dataset.lage.split(','));
+    if (tab === 'einstellungen'){
+      if (unter === 'verlauf') await verlauf();
+      if (unter === 'werte') { rohwerte = await api('api/werte'); zeigeWerte(); }
+      if (unter === 'mqtt') await mqttStand();
+    }
   } catch (e) {
     $('banner').hidden = false;
     $('banner').textContent = 'Keine Verbindung zum Dashboard-Programm.';
@@ -190,7 +220,39 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   tab = b.dataset.tab;
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('main section').forEach(s => s.hidden = s.id !== tab);
-  if (tab === 'einstellungen') geraeteliste();
+  if (tab === 'einstellungen') oeffne(unter);
   laden();
 });
+function oeffne(name){
+  unter = name;
+  document.querySelectorAll('.unter button').forEach(x => x.classList.toggle('on', x.dataset.unter === name));
+  ['geraete','mqtt','verlauf','werte'].forEach(n => $('u-' + n).hidden = n !== name);
+  if (name === 'geraete') geraeteliste();
+  if (name === 'mqtt') mqttFormular();
+}
+document.querySelectorAll('.unter button').forEach(b => b.onclick = () => { oeffne(b.dataset.unter); laden(); });
+
+async function mqttFormular(){
+  const k = (await api('api/mqtt')).konfig;
+  $('m-aktiv').checked = k.aktiv;
+  for (const n of ['host','port','benutzer','praefix']) $('m-' + n).value = k[n];
+  $('m-passwort').value = '';
+  $('m-passwort').placeholder = k.passwort_gesetzt ? 'gespeichert (leer lassen = behalten)' : '';
+}
+async function mqttStand(){
+  const d = await api('api/mqtt');
+  meldung($('m-meldung'), 'Status: ' + d.zustand, d.zustand === 'verbunden' ? 'ok' : ['aus','verbinden'].includes(d.zustand) ? '' : 'err');
+  $('m-themen').innerHTML = Object.entries(d.themen).map(([t, w]) =>
+    `<tr><td>${esc(d.konfig.praefix + '/' + t)}</td><td class="w">${esc(w)}</td></tr>`).join('');
+  $('m-verbrauch').textContent = Object.keys(d.themen).some(t => t.includes('/stromverbrauch/'))
+    ? '' : 'Derzeit meldet kein Gerät einen Stromverbrauch, deshalb gibt es dafür kein Thema.';
+}
+$('m-speichern').onclick = async () => {
+  try {
+    await post('api/mqtt', JSON.stringify({aktiv: $('m-aktiv').checked, host: $('m-host').value,
+      port: $('m-port').value, benutzer: $('m-benutzer').value, passwort: $('m-passwort').value, praefix: $('m-praefix').value}));
+    await mqttFormular();
+    meldung($('m-meldung'), 'Gespeichert.', 'ok');
+  } catch (e) { meldung($('m-meldung'), e.message, 'err'); }
+};
 (async function schleife(){ await laden(); setTimeout(schleife, 2000); })();

@@ -1,4 +1,4 @@
-# Übergabe (Stand v1.2.2)
+# Übergabe (Stand v1.3.0)
 
 - `app.py` Start, Demo, Selbsttest · `siemens/profile.py` ZIP-Import und `daten/geraete.json`
 - `siemens/geraete.py` eine Verbindung je Gerät (eigene Wiederholschleife, nur lesend)
@@ -15,3 +15,8 @@
 - Kochfeld-Merkmalnamen (`Cooking.Hob.Status.Zone.N.*`) stammen aus der Home-Assistant-Integration
   `homeconnect_local_hass`; Werteformate am echten Gerät prüfen (Reiter „Alle Werte“).
 - Offline-Kit und Windows-Build wurden nicht auf Windows ausgeführt.
+
+## Ergänzung 1.3.0
+- `siemens/mqtt.py`: Versand mit paho-mqtt, Konfiguration in `daten/mqtt.json`.
+- `siemens/ansicht.py`: `POSITIONEN` (Zonen-Nummern) und `web/app.js` `FELD` (Lage beim ED877HWC1E).
+  Die Zuordnung 500 = Mitte ist angenommen und am echten Gerät zu prüfen.

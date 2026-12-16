@@ -1,4 +1,4 @@
-# Siemens-Dashboard-MK1 (v1.2.2)
+# Siemens-Dashboard-MK1 (v1.3.0)
 
 Zeigt Siemens-Geschirrspüler und Siemens-Induktionskochfeld auf einer Webseite im eigenen Netz.
 Die Werte werden **direkt von den Geräten** gelesen (verschlüsselter WebSocket), ohne Cloud.
@@ -31,6 +31,24 @@ Das Dashboard **liest nur**; es schaltet, startet oder verstellt nichts.
 - Dieser Weg ist **nicht offiziell**: Er benutzt die Kennung der Home-Connect-App. Siemens/BSH kann ihn
   jederzeit ändern. Bereits geholte Schlüssel funktionieren lokal weiter, solange das Gerät sie nicht wechselt.
 
+## MQTT
+
+Unter *Einstellungen → MQTT* Adresse, Port und bei Bedarf Benutzer eintragen. Auf dem Netzwerk-Core ist die
+Adresse des eigenen Brokers `127.0.0.1`. Die Werte werden bei Änderung gesendet (retained), Grundthema `siemens`:
+
+| Thema | Inhalt |
+|---|---|
+| `siemens/status` | `online` / `offline` (Dashboard) |
+| `siemens/spueler/betrieb`, `programm`, `phase`, `tuer` | Klartext |
+| `siemens/spueler/fortschritt` | Prozent |
+| `siemens/spueler/restzeit_minuten`, `restzeit` | Minuten bzw. `h:mm` |
+| `siemens/kochfeld/betrieb`, `aktive_zonen` | Zustand, Anzahl |
+| `siemens/kochfeld/zone/<lage>/aktiv`, `stufe`, `restwaerme`, `timer_minuten` | je Zone |
+| `siemens/<gerät>/verbindung` | `verbunden` / `getrennt` |
+| `siemens/<gerät>/stromverbrauch/<name>` | nur wenn das Gerät einen Messwert meldet |
+
+Das Passwort liegt unverschlüsselt in `daten/mqtt.json`; die Verbindung zum Broker ist ohne TLS.
+
 Ausprobieren ohne Geräte: `Siemens-Dashboard-MK1.exe --demo`
 
 | Option | Bedeutung |
@@ -61,7 +79,7 @@ Welche Werte erscheinen, hängt vom Modell ab.
 ## exe bauen
 
 - **GitHub:** Inhalt dieses Ordners ins Repo pushen (auch den versteckten Ordner `.github`).
-  Jeder Push auf `main` erzeugt unter *Actions* das Paket als Artefakt; ein Tag `v1.2.2` legt ein Release an.
+  Jeder Push auf `main` erzeugt unter *Actions* das Paket als Artefakt; ein Tag `v1.3.0` legt ein Release an.
 - **Ohne Internet:** siehe [`offline_build_kit/ANLEITUNG.md`](offline_build_kit/ANLEITUNG.md).
 
 ## Sicherheit
