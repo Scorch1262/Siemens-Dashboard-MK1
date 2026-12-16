@@ -1,5 +1,8 @@
 # Änderungen
 
+## 1.5.1
+- Offline-Build-Kit 2.0.0: Bau aus der Projekt-ZIP, versionierte exe, Release enthält das Kit als eigene ZIP
+
 ## 1.5.0
 - MQTT ohne Retain: der Broker speichert keine Werte; Wiederholung alle 30 Sekunden
 - Früher gespeicherte Einträge des Dashboards werden beim Verbinden gelöscht

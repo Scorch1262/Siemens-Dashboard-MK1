@@ -53,15 +53,25 @@ jobs:
           cp -r docs "out/$PKG/docs"
           printf 'Hier speichert das Dashboard Einstellungen und Geraeteschluessel.\r\n' > "out/$PKG/daten/LIESMICH.txt"
           cd out && 7z a "../$PKG.zip" "$PKG" > /dev/null
+          KIT="$APP_NAME-Offline-Build-Kit"
+          cp -r ../offline_build_kit "$KIT"
+          7z a "../$KIT.zip" "$KIT" > /dev/null
 
       - uses: actions/upload-artifact@v6
         with:
           name: ${{ env.PKG }}
           path: ${{ env.PKG }}.zip
 
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ${{ env.APP_NAME }}-Offline-Build-Kit
+          path: ${{ env.APP_NAME }}-Offline-Build-Kit.zip
+
       - name: Release anlegen (nur bei Tag v…)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v3
         with:
-          files: ${{ env.PKG }}.zip
+          files: |
+            ${{ env.PKG }}.zip
+            ${{ env.APP_NAME }}-Offline-Build-Kit.zip
           generate_release_notes: true
