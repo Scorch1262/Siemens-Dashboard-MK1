@@ -1,5 +1,8 @@
 # Änderungen
 
+## 1.5.2
+- Offline-Kit 2.1.0: Python-Suche in Schritt 2 repariert, Installation aus dem Kit möglich
+
 ## 1.5.1
 - Offline-Build-Kit 2.0.0: Bau aus der Projekt-ZIP, versionierte exe, Release enthält das Kit als eigene ZIP
 

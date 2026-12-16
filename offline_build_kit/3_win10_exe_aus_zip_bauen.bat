@@ -1,5 +1,5 @@
 @echo off
-REM Siemens-Dashboard-MK1 Offline-Build-Kit v2.0.0 - Schritt 3 von 3 (Windows, ohne Internet)
+REM Siemens-Dashboard-MK1 Offline-Build-Kit v2.1.0 - Schritt 3 von 3 (Windows, ohne Internet)
 setlocal
 cd /d "%~dp0"
 set "PYTHONUTF8=1"

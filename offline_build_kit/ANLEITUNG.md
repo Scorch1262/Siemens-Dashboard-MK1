@@ -1,4 +1,4 @@
-# Offline-Build-Kit v2.0.0 – Siemens-Dashboard-MK1
+# Offline-Build-Kit v2.1.0 – Siemens-Dashboard-MK1
 
 Der Mac lädt einmal alles herunter, danach baut der Windows-10-PC die exe **ohne Internet**.
 
@@ -40,8 +40,9 @@ Einen kurzen Pfad wählen, z. B. `C:\kit`.
 
 ## Schritt 2 – Windows (ohne Internet)
 
-1. Falls Python 3.13 (64-Bit) fehlt: Installer aus `offline_pakete` ausführen.
-2. Doppelklick auf `2_win10_pakete_installieren.bat`.
+Doppelklick auf `2_win10_pakete_installieren.bat`. Fehlt Python 3.13 (64-Bit), bietet das
+Skript an, es aus `offline_pakete` zu installieren (**J** eingeben). Liegt Python an einem
+ungewöhnlichen Ort, die `python.exe` auf die `.bat` ziehen.
 
 ## Schritt 3 – Windows (ohne Internet)
 
@@ -61,7 +62,7 @@ fertige_exe/
 
 | Meldung | Lösung |
 |---|---|
-| Python 3.13 wurde nicht gefunden | Installer ausführen, „py launcher“ angehakt lassen |
+| Python 3.13 wurde nicht gefunden | Installation mit **J** bestätigen; 3.11, 3.12 oder 3.14 reichen nicht |
 | `FEHLT:` / `DEFEKT:` | `offline_pakete` erneut kopieren |
 | Keine / mehrere .zip-Dateien | genau eine Projekt-ZIP in den Kit-Ordner legen (Art A: keine) |
 | Neue Pakete nötig | Schritt 1 und 2 wiederholen |
@@ -70,6 +71,7 @@ fertige_exe/
 
 ## Änderungen
 
+- **2.1.0** – Schritt 2 findet Python auch ohne PATH/py-Launcher und kann es selbst installieren.
 - **2.0.0** – Aufbau wie bei den anderen Kits: Bau aus der Projekt-ZIP, versionierte exe und
   Release-ZIP, Protokoll auf dem Mac, Prüfung geänderter Pakete.
 - **1.0.0** – erste Fassung.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Siemens-Dashboard-MK1 Offline-Build-Kit v2.0.0
+# Siemens-Dashboard-MK1 Offline-Build-Kit v2.1.0
 # Schritt 1 von 3 - auf dem Mac (mit Internet). Auf dem Mac wird nichts installiert.
 if [ -z "${BASH_VERSION:-}" ] || shopt -qo posix; then exec /bin/bash "$0" "$@"; fi
 set -u
@@ -50,8 +50,12 @@ laden() {
 
     echo "Lade den Python-Installer ${PY_FULL} fuer Windows ..."
     exe="$ZIEL/python-${PY_FULL}-amd64.exe"
-    curl -fL --proto '=https' -o "$exe" "https://www.python.org/ftp/python/${PY_FULL}/python-${PY_FULL}-amd64.exe" \
-        || { rm -f "$exe"; echo "[HINWEIS] Installer nicht geladen. Bitte Python 3.13 (64-Bit) selbst von python.org holen."; }
+    ohne_installer=""
+    if [ -f "$KIT/python-${PY_FULL}-amd64.exe" ]; then
+        cp "$KIT/python-${PY_FULL}-amd64.exe" "$exe"     # selbst geladener Installer
+    elif ! curl -fL --retry 3 --proto '=https' -o "$exe" "https://www.python.org/ftp/python/${PY_FULL}/python-${PY_FULL}-amd64.exe"; then
+        rm -f "$exe"; ohne_installer=1
+    fi
 
     ( cd "$ZIEL" && for f in *.whl *.exe; do
           [ -f "$f" ] || continue
@@ -62,6 +66,10 @@ laden() {
     [ "$anzahl" -ge 15 ] && [ -s "$ZIEL/SHA256SUMS.txt" ] || fehler "Unvollstaendig: nur $anzahl Pakete."
     echo
     echo "FERTIG: $anzahl Pakete in $ZIEL"
+    if [ -n "$ohne_installer" ]; then
+        echo "[ACHTUNG] Der Python-Installer fehlt! Falls Windows noch kein Python 3.13 hat:"
+        echo "          python-${PY_FULL}-amd64.exe von python.org laden und nach offline_pakete legen."
+    fi
     echo "Jetzt den Ordner auf den Windows-PC kopieren (siehe ANLEITUNG.md)."
 }
 
