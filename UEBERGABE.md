@@ -1,9 +1,10 @@
-# Übergabe (Stand v1.0.0)
+# Übergabe (Stand v1.1.0)
 
 - `app.py` Start, Demo, Selbsttest · `siemens/profile.py` ZIP-Import und `daten/geraete.json`
 - `siemens/geraete.py` eine Verbindung je Gerät (eigene Wiederholschleife, nur lesend)
 - `siemens/ansicht.py` deutsche Texte und Aufbereitung · `siemens/web.py` API · `web/` Oberfläche
 - `siemens/simulator.py` Geräteseite des Protokolls (TLS-PSK und AES)
+- Logo: `tools/icon.py` erzeugt `web/*.png` und `icon.ico`.
 - Version steht in `siemens/__init__.py`. Pakete in `requirements*.txt` gelten für Workflow und Offline-Kit.
 - `geraete.py` ersetzt `home_disconnect.hc_socket._make_url` (nur für Demo/Tests): bei Updates der Bibliothek prüfen.
 

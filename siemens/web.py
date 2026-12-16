@@ -9,7 +9,8 @@ from . import APP_NAME, APP_VERSION
 from .ansicht import alle_werte, geraet_ansicht
 from .profile import ProfilFehler
 
-TYPEN = {".html": "text/html", ".css": "text/css", ".js": "application/javascript", ".png": "image/png"}
+TYPEN = {".html": "text/html", ".css": "text/css", ".js": "application/javascript", ".png": "image/png",
+         ".json": "application/manifest+json"}
 # Eigener Kopf: fremde Webseiten im Browser können damit keine Einstellungen ändern.
 KOPF = "X-Siemens-Dashboard"
 
@@ -101,7 +102,10 @@ def app_bauen(web_ordner, speicher, verwaltung, protokoll, demo=False):
         web.get("/", statisch("index.html")),
         web.get("/style.css", statisch("style.css")),
         web.get("/app.js", statisch("app.js")),
-        web.get("/icon.png", statisch("icon.png")),
+        *(web.get(f"/{n}", statisch(n)) for n in (
+            "manifest.json", "icon.png", "icon-192.png", "icon-512.png", "apple-touch-icon.png")),
+        # Ältere iPadOS-Versionen fragen auch diesen Namen ab.
+        web.get("/apple-touch-icon-precomposed.png", statisch("apple-touch-icon.png")),
         web.get("/api/data", daten),
         web.get("/api/werte", werte),
         web.get("/api/verlauf", verlauf),

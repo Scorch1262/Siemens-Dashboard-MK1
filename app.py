@@ -112,7 +112,7 @@ async def selbsttest(args):
                     break
                 await asyncio.sleep(0.1)
             async with aiohttp.ClientSession() as s:
-                for pfad in ("/", "/app.js", "/style.css", "/icon.png"):
+                for pfad in ("/", "/app.js", "/style.css", "/icon.png", "/apple-touch-icon.png", "/manifest.json", "/icon-192.png", "/icon-512.png"):
                     async with s.get(f"http://127.0.0.1:{port}{pfad}") as r:
                         assert r.status == 200, pfad
                 async with s.get(f"http://127.0.0.1:{port}/api/data") as r:

@@ -1,4 +1,4 @@
-# Siemens-Dashboard-MK1 (v1.0.0)
+# Siemens-Dashboard-MK1 (v1.1.0)
 
 Zeigt Siemens-Geschirrspüler und Siemens-Induktionskochfeld auf einer Webseite im eigenen Netz.
 Die Werte werden **direkt von den Geräten** gelesen (verschlüsselter WebSocket), ohne Cloud.
@@ -29,6 +29,16 @@ Ausprobieren ohne Geräte: `Siemens-Dashboard-MK1.exe --demo`
 | `--daten ORDNER` | anderer Ablageort für Einstellungen |
 | `--debug` | ausführliche Meldungen zur Fehlersuche |
 
+## Auf dem iPad als Web-App
+
+1. In **Safari** `http://<IP-des-PCs>:8105` öffnen.
+2. **Teilen** → **Zum Home-Bildschirm** → *Hinzufügen*.
+
+Die Web-App erscheint mit dem Programmlogo und startet ohne Browserleiste. Der PC mit dem Dashboard
+muss dafür laufen. Ein früher abgelegtes Symbol vorher löschen, sonst bleibt das alte Bild stehen.
+
+<img src="docs/logo.png" width="96" alt="Programmlogo">
+
 ## Anzeige
 
 - **Geschirrspüler:** Betrieb, Programm, Phase, Fortschritt, Restzeit, Tür, Optionen, Meldungen (Salz, Klarspüler …)
@@ -40,7 +50,7 @@ Welche Werte erscheinen, hängt vom Modell ab.
 ## exe bauen
 
 - **GitHub:** Inhalt dieses Ordners ins Repo pushen (auch den versteckten Ordner `.github`).
-  Jeder Push auf `main` erzeugt unter *Actions* das Paket als Artefakt; ein Tag `v1.0.0` legt ein Release an.
+  Jeder Push auf `main` erzeugt unter *Actions* das Paket als Artefakt; ein Tag `v1.1.0` legt ein Release an.
 - **Ohne Internet:** siehe [`offline_build_kit/ANLEITUNG.md`](offline_build_kit/ANLEITUNG.md).
 
 ## Sicherheit

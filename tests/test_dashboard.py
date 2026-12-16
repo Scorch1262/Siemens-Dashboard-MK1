@@ -140,7 +140,7 @@ class VerbindungTest(unittest.IsolatedAsyncioTestCase):
         await site.start()
         url = f"http://127.0.0.1:{site._server.sockets[0].getsockname()[1]}"
         async with aiohttp.ClientSession() as s:
-            for pfad in ("/", "/app.js", "/style.css", "/api/data", "/api/werte", "/api/verlauf"):
+            for pfad in ("/", "/app.js", "/style.css", "/icon.png", "/apple-touch-icon.png", "/manifest.json", "/icon-192.png", "/icon-512.png", "/api/data", "/api/werte", "/api/verlauf"):
                 async with s.get(url + pfad) as r:
                     self.assertEqual(r.status, 200, pfad)
             async with s.get(url + "/api/geraete") as r:
